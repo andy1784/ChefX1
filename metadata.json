@@ -1,0 +1,8 @@
+{
+  "name": "Remix: ChefX",
+  "description": "Discover recipes in your pantry using AI ingredient recognition and recipe generation.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}
