@@ -20,6 +20,7 @@ export default function App() {
   const [scannedIngredients, setScannedIngredients] = useState<string[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<GeneratedRecipe | null>(null);
   const [savedRecipes, setSavedRecipes] = useState<GeneratedRecipe[]>([]);
+  const [recipeDetailSource, setRecipeDetailSource] = useState<Screen>('recipes');
 
   const toggleSaveRecipe = (recipe: GeneratedRecipe) => {
     const isSaved = savedRecipes.some(r => r.title === recipe.title);
@@ -28,6 +29,12 @@ export default function App() {
     } else {
       setSavedRecipes([...savedRecipes, recipe]);
     }
+  };
+
+  const openRecipe = (recipe: GeneratedRecipe, source: Screen) => {
+    setSelectedRecipe(recipe);
+    setRecipeDetailSource(source);
+    setCurrentScreen('recipe_detail');
   };
 
   return (
@@ -50,7 +57,7 @@ export default function App() {
                   initialPreferences={preferences}
                   onComplete={(prefs) => {
                     setPreferences(prefs);
-                    setCurrentScreen(preferences.length > 0 ? 'profile' : 'main'); // If editing from profile, go back there, else main
+                    setCurrentScreen(prefs.length > 0 ? 'profile' : 'main');
                   }} 
                 />
               </motion.div>
@@ -64,8 +71,7 @@ export default function App() {
                     setCurrentScreen('recipes');
                   }} 
                   onRecipeScanned={(recipe) => {
-                    setSelectedRecipe(recipe);
-                    setCurrentScreen('recipe_detail');
+                    openRecipe(recipe, 'main');
                   }}
                 />
               </motion.div>
@@ -78,8 +84,7 @@ export default function App() {
                   cuisines={preferences}
                   onBack={() => setCurrentScreen('main')}
                   onSelectRecipe={(recipe) => {
-                    setSelectedRecipe(recipe);
-                    setCurrentScreen('recipe_detail');
+                    openRecipe(recipe, 'recipes');
                   }}
                 />
               </motion.div>
@@ -89,7 +94,7 @@ export default function App() {
               <motion.div key="detail" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", bounce: 0, duration: 0.4 }} className="h-full absolute inset-0 z-50 overflow-y-auto">
                 <RecipeDetailsScreen 
                   recipe={selectedRecipe}
-                  onBack={() => setCurrentScreen('recipes')}
+                  onBack={() => setCurrentScreen(recipeDetailSource)}
                   onSave={() => toggleSaveRecipe(selectedRecipe)}
                   isSaved={savedRecipes.some(r => r.title === selectedRecipe.title)}
                 />
@@ -109,8 +114,7 @@ export default function App() {
                   savedRecipes={savedRecipes}
                   onEditPreferences={() => setCurrentScreen('preferences')}
                   onSelectRecipe={(recipe) => {
-                    setSelectedRecipe(recipe);
-                    setCurrentScreen('recipe_detail');
+                    openRecipe(recipe, 'profile');
                   }}
                   onGoPremium={() => setCurrentScreen('premium')}
                 />

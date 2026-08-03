@@ -1,7 +1,18 @@
-import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 
-// Initialize the API client using the environment variable mapped by Vite
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
+// The client is created lazily so the app does not crash at module load when
+// GEMINI_API_KEY is not configured. Callers use try/catch to fall back gracefully.
+let ai: GoogleGenAI | null = null;
+
+function getClient(): GoogleGenAI {
+  if (ai) return ai;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured. Set it in your .env.local file.");
+  }
+  ai = new GoogleGenAI({ apiKey });
+  return ai;
+}
 
 /**
  * Identify ingredients from a base64 encoded image
@@ -10,7 +21,7 @@ export async function identifyIngredientsFromImage(base64Image: string): Promise
   try {
     const rawBase64 = base64Image.split(",")[1] || base64Image;
     
-    const response = await ai.models.generateContent({
+    const response = await getClient().models.generateContent({
       model: "gemini-3-flash-preview",
       contents: {
         parts: [
@@ -84,7 +95,7 @@ export async function generateRecipes(
       prompt += `\nThe recipes should ideally be inspired by these cuisines: [${cuisinesList}].`;
     }
 
-    const response = await ai.models.generateContent({
+    const response = await getClient().models.generateContent({
       model: "gemini-3-flash-preview",
       contents: prompt,
       config: {
@@ -161,7 +172,7 @@ export async function generateRecipeFromImage(base64Image: string): Promise<Gene
   try {
     const rawBase64 = base64Image.split(",")[1] || base64Image;
     
-    const response = await ai.models.generateContent({
+    const response = await getClient().models.generateContent({
       model: "gemini-3-flash-preview",
       contents: {
         parts: [

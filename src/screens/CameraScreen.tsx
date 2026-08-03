@@ -12,8 +12,8 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [showResults, setShowResults] = useState(false);
@@ -29,6 +29,8 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
   useEffect(() => {
     startCamera();
     return () => {
+      // stopCamera reads streamRef so cleanup always sees the live stream,
+      // even though this effect only runs once.
       stopCamera();
     };
   }, []);
@@ -39,7 +41,7 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
       const mediaStream = await navigator.mediaDevices.getUserMedia({ 
         video: { facingMode: { ideal: "environment" } } 
       });
-      setStream(mediaStream);
+      streamRef.current = mediaStream;
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
       }
@@ -50,9 +52,8 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
   };
 
   const stopCamera = () => {
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-    }
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
   };
 
   const handleScan = async () => {
@@ -185,6 +186,7 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
       <video 
         ref={videoRef} 
         autoPlay 
+        muted
         playsInline 
         className="absolute inset-0 w-full h-full object-cover opacity-80"
       />

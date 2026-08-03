@@ -65,7 +65,7 @@ export function PreferencesScreen({ initialPreferences = [], onComplete }: Props
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 w-full p-6 bg-gradient-to-t from-stone-50 via-stone-50 to-transparent pb-8 pt-12">
+      <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md p-6 bg-gradient-to-t from-stone-50 via-stone-50 to-transparent pb-8 pt-12">
         <button 
           onClick={() => onComplete(selected)}
           className="w-full py-4 bg-stone-900 text-white rounded-2xl font-bold text-lg shadow-lg flex items-center justify-center space-x-2 active:scale-95 transition-transform"
