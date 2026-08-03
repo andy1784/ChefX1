@@ -15,6 +15,7 @@ View your app in AI Studio: https://ai.studio/apps/3a91305d-4014-4912-8cde-f2511
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Set the `VITE_OPENROUTER_API_KEY` in [.env.local](.env.local) to your OpenRouter API key
+   (get one at https://openrouter.ai/keys). Free AI models are used by default.
 3. Run the app:
    `npm run dev`
