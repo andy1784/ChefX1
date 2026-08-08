@@ -103,6 +103,7 @@ export interface GeneratedRecipe {
   prepTimeMinutes: number;
   servings: number;
   difficulty: "Easy" | "Medium" | "Hard";
+  stepMinutes?: number[];
 }
 
 const RECIPE_SCHEMA = `
@@ -134,6 +135,9 @@ function normalizeRecipe(raw: any): GeneratedRecipe {
           .filter((i: { name: string }) => i.name)
       : [],
     instructions: Array.isArray(raw?.instructions) ? raw.instructions.map(String) : [],
+    stepMinutes: Array.isArray(raw?.stepMinutes)
+      ? raw.stepMinutes.map((m: any) => Number(m)).filter((m: number) => Number.isFinite(m) && m > 0)
+      : undefined,
     nutritionalInfo: {
       calories: Number(raw?.nutritionalInfo?.calories ?? 0),
       protein: Number(raw?.nutritionalInfo?.protein ?? 0),

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { GeneratedRecipe } from '../lib/gemini';
-import { ChevronLeft, Clock, Flame, Utensils, Wheat, Dumbbell, Heart, CheckCircle2, Circle, Minus, Plus } from 'lucide-react';
+import { ChevronLeft, Clock, Flame, Utensils, Wheat, Dumbbell, Heart, CheckCircle2, Circle, Minus, Plus, Play } from 'lucide-react';
 import { motion } from 'motion/react';
+import { CookingMode } from '../components/CookingMode';
 
 interface Props {
   recipe: GeneratedRecipe;
@@ -14,6 +15,7 @@ export function RecipeDetailsScreen({ recipe, onBack, onSave, isSaved }: Props) 
   const [activeTab, setActiveTab] = useState<'ingredients' | 'instructions' | 'nutrition'>('ingredients');
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
   const [servings, setServings] = useState(recipe.servings || 2);
+  const [isCooking, setIsCooking] = useState(false);
 
   useEffect(() => {
     setServings(recipe.servings || 2);
@@ -159,6 +161,13 @@ export function RecipeDetailsScreen({ recipe, onBack, onSave, isSaved }: Props) 
 
         {activeTab === 'instructions' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+            <button
+              onClick={() => setIsCooking(true)}
+              className="w-full flex items-center justify-center py-4 bg-stone-900 text-white rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-transform"
+            >
+              <Play size={20} className="mr-2 text-orange-400" />
+              Start Cooking
+            </button>
             {recipe.instructions.map((step, idx) => (
               <div key={idx} className="flex">
                 <div className="flex-shrink-0 mr-6">
@@ -208,6 +217,8 @@ export function RecipeDetailsScreen({ recipe, onBack, onSave, isSaved }: Props) 
           </motion.div>
         )}
       </div>
+
+      {isCooking && <CookingMode recipe={recipe} onClose={() => setIsCooking(false)} />}
     </div>
   );
 }

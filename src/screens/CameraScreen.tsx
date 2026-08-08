@@ -1,6 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Camera, RefreshCw, Sparkles, ChefHat, Plus, X, Image as ImageIcon, ScanText } from 'lucide-react';
 import { identifyIngredientsFromImage, generateRecipeFromImage, GeneratedRecipe } from '../lib/gemini';
+import { getIngredientSuggestions } from '../lib/ingredientSuggestions';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface Props {
@@ -171,6 +172,14 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
     }
   };
 
+  const suggestions = useMemo(() => getIngredientSuggestions(ingredients), [ingredients]);
+
+  const addSuggestedIngredient = (ingredient: string) => {
+    if (!ingredients.some((item) => item.toLowerCase() === ingredient)) {
+      setIngredients([...ingredients, ingredient]);
+    }
+  };
+
   const removeIngredient = (index: number) => {
     setIngredients(ingredients.filter((_, i) => i !== index));
   };
@@ -303,6 +312,27 @@ export function CameraScreen({ onFindRecipes, onRecipeScanned }: Props) {
                   </div>
                 ))}
               </div>
+
+              {suggestions.length > 0 && (
+                <div className="mb-4">
+                  <p className="text-xs font-bold uppercase tracking-widest text-stone-400 mb-2 flex items-center">
+                    <Sparkles size={14} className="text-orange-500 mr-1" />
+                    Suggestions
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {suggestions.map((suggestion) => (
+                      <button
+                        key={suggestion.ingredient}
+                        onClick={() => addSuggestedIngredient(suggestion.ingredient)}
+                        className="px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-sm font-medium text-stone-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-700 transition flex items-center"
+                      >
+                        <Plus size={14} className="mr-1" />
+                        {suggestion.ingredient}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {showManualInput ? (
                 <div className="flex gap-2 mb-4">

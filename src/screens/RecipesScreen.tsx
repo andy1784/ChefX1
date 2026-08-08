@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { generateRecipes, GeneratedRecipe } from '../lib/gemini';
 import { ChefHat, Clock, Flame, Utensils, ChevronLeft, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { DIETARY_CATEGORIES, DietaryCategory, getCuratedRecipes } from '../data/curatedRecipes';
 
 interface Props {
   ingredients: string[];
@@ -13,16 +14,24 @@ interface Props {
 export function RecipesScreen({ ingredients, cuisines, onBack, onSelectRecipe }: Props) {
   const [recipes, setRecipes] = useState<GeneratedRecipe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [category, setCategory] = useState<'all' | DietaryCategory>('all');
+
+  const isDiscover = ingredients.length === 0;
 
   useEffect(() => {
+    if (isDiscover) {
+      setRecipes(getCuratedRecipes(category));
+      setLoading(false);
+      return;
+    }
     async function fetchRecipes() {
       setLoading(true);
       const generated = await generateRecipes(ingredients, cuisines);
-      setRecipes(generated);
+      setRecipes(generated.length > 0 ? generated : getCuratedRecipes('all'));
       setLoading(false);
     }
     fetchRecipes();
-  }, [ingredients, cuisines]);
+  }, [ingredients, cuisines, category, isDiscover]);
 
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col">
@@ -45,6 +54,24 @@ export function RecipesScreen({ ingredients, cuisines, onBack, onSelectRecipe }:
               : 'Popular and healthy meals inspired by your preferences'}
           </p>
         </div>
+
+        {isDiscover && (
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar mb-6 -mx-6 px-6">
+            {[{ id: 'all' as const, label: 'All' }, ...DIETARY_CATEGORIES].map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setCategory(cat.id)}
+                className={`flex-shrink-0 px-4 py-2 rounded-full font-semibold text-sm transition ${
+                  category === cat.id
+                    ? 'bg-stone-900 text-white shadow-md'
+                    : 'bg-white text-stone-600 border border-stone-200 hover:border-stone-300'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex-1 flex flex-col items-center justify-center pb-24">
@@ -73,6 +100,11 @@ export function RecipesScreen({ ingredients, cuisines, onBack, onSelectRecipe }:
                     <div className="absolute top-4 left-4 px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full font-bold text-xs text-orange-600 tracking-wide uppercase">
                       {recipe.cuisine}
                     </div>
+                    {'category' in recipe && (
+                      <div className="absolute top-4 right-4 px-3 py-1 bg-stone-900/80 backdrop-blur-sm rounded-full font-bold text-xs text-white tracking-wide uppercase">
+                        {DIETARY_CATEGORIES.find(c => c.id === recipe.category)?.label}
+                      </div>
+                    )}
                   </div>
                   
                   <div className="p-5">
