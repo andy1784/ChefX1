@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { GeneratedRecipe } from '../lib/gemini';
 import { ChevronLeft, ChevronRight, Clock, Pause, Play, RotateCcw, X, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -6,6 +6,30 @@ import { motion, AnimatePresence } from 'motion/react';
 interface Props {
   recipe: GeneratedRecipe;
   onClose: () => void;
+}
+
+/** Play a short pleasant ascending chime using the Web Audio API. */
+function playMelody(ctx: AudioContext) {
+  const now = ctx.currentTime;
+  const notes = [
+    { freq: 523.25, start: 0, dur: 0.35 }, // C5
+    { freq: 659.25, start: 0.15, dur: 0.35 }, // E5
+    { freq: 783.99, start: 0.3, dur: 0.4 }, // G5
+    { freq: 1046.5, start: 0.5, dur: 0.7 }, // C6
+  ];
+  for (const note of notes) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = note.freq;
+    gain.gain.setValueAtTime(0.0001, now + note.start);
+    gain.gain.exponentialRampToValueAtTime(0.45, now + note.start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + note.start);
+    osc.stop(now + note.start + note.dur + 0.05);
+  }
 }
 
 /** Get the duration in minutes for a given instruction step, falling back to
@@ -39,6 +63,34 @@ export function CookingMode({ recipe, onClose }: Props) {
   const duration = getStepDuration(recipe, currentIndex);
   const isDone = secondsLeft === 0;
   const isLastStep = currentIndex === stepCount - 1;
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const wasDoneRef = useRef(false);
+
+  // Create the AudioContext while still within the "Start Cooking" user
+  // gesture so playback is allowed when a step timer later completes.
+  useEffect(() => {
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+    if (Ctx) {
+      audioCtxRef.current = new Ctx();
+    }
+    return () => {
+      audioCtxRef.current?.close().catch(() => undefined);
+      audioCtxRef.current = null;
+    };
+  }, []);
+
+  // Play the melodic signal when a step timer hits zero.
+  useEffect(() => {
+    if (isDone && !wasDoneRef.current) {
+      const ctx = audioCtxRef.current;
+      if (ctx) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+        playMelody(ctx);
+      }
+    }
+    wasDoneRef.current = isDone;
+  }, [isDone]);
 
   useEffect(() => {
     setSecondsLeft(getStepDuration(recipe, currentIndex) * 60);
